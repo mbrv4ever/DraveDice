@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>DraveDice</title>
+<style>
+  :root{ --bg:#0e0e11; --panel:#16161b; --panel2:#1d1d24; --line:#2b2b34; --line2:#464754; --txt:#f1f2f5; --mute:#c9ccd6; --accent:#8bb8e6; --on:#08131f; --ok:#6fdc8c; --bad:#ff7b72; }
+  body.hc{ --txt:#fff; --mute:#e6e8ef; --line:#4a4d5c; --line2:#6b6f82; --accent:#a7cdf2; }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--txt);font:17px/1.4 'Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column;user-select:none}
+  button,input,select{font:inherit;color:inherit}
+  .kop{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .kop img{width:36px;height:36px;border-radius:8px}
+  .kop h1{font-size:22px;margin:0}
+  .kop .ver{color:var(--mute);font-size:13px}
+  .kop .sp{flex:1}
+  .btn{background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:8px 14px;cursor:pointer;font-size:15.5px}
+  .btn:hover{border-color:var(--accent)}
+  .main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding:16px;min-height:0}
+  @media (max-width:820px){ .main{grid-template-columns:1fr} .hist{max-height:220px} }
+  .links{display:flex;flex-direction:column;gap:12px;min-width:0;overflow-y:auto;padding-right:4px}
+  h3{font-size:13.5px;letter-spacing:1px;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+  .stenen{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+  .steen{background:var(--panel2);border:1px solid var(--line2);border-radius:14px;padding:10px 6px;cursor:pointer;font-size:24px;font-weight:800;color:var(--accent);display:flex;flex-direction:column;align-items:center;gap:4px}
+  .steen svg{width:30px;height:30px}
+  .steen:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .rij{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .mod{font-size:26px;font-weight:800;color:var(--accent);min-width:54px;text-align:center}
+  .seg{display:flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+  .seg button{background:var(--panel2);border:none;border-right:1px solid var(--line2);padding:9px 14px;cursor:pointer}
+  .seg button:last-child{border-right:none}
+  .seg button.on{background:var(--accent);color:var(--on);font-weight:700}
+  input[type=text]{flex:1;min-width:160px;background:#0b0b0e;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:18px}
+  .uitslag{flex:1 0 auto;min-height:200px;background:var(--panel);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}
+  .totaal{font-size:clamp(60px,11vw,130px);font-weight:900;line-height:1;letter-spacing:2px}
+  .totaal.leeg{font-size:clamp(28px,4vw,44px);font-weight:700;color:var(--mute)}
+  .detail{font-size:20px;color:var(--mute);margin-top:10px;word-break:break-word}
+  .crit{font-size:28px;font-weight:900;margin-top:8px;min-height:36px}
+  .crit.ok{color:var(--ok)} .crit.bad{color:var(--bad)}
+  .rollen{animation:schud .35s ease}
+  @keyframes schud{0%{transform:scale(.7) rotate(-8deg);opacity:.3}60%{transform:scale(1.08) rotate(3deg)}100%{transform:none;opacity:1}}
+  .hist{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;min-height:0}
+  .hist ol{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}
+  .hist li{padding:8px 6px;border-bottom:1px solid var(--line);font-size:16px}
+  .hist li:first-child{color:var(--txt);font-weight:700}
+  .hist li{color:var(--mute)}
+  .voet{display:flex;gap:12px;align-items:center;padding:6px 16px;background:var(--panel);border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+  .voet a{color:var(--accent);cursor:pointer} .voet .sp{flex:1}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9}
+  .modal.on{display:flex}
+  .sheet{background:var(--panel);border:1px solid var(--line2);border-radius:14px;max-width:640px;width:92%;max-height:86vh;overflow:auto;padding:18px 22px}
+  .sheet h2{margin:0 0 10px}
+  .sheet code{background:#0b0b0e;border:1px solid var(--line2);border-radius:6px;padding:1px 6px}
+  .sheet .knoppen{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="kop">
+  <img id="logo" alt=""><h1>DraveDice</h1><span class="ver" id="ver"></span><span class="sp"></span>
+  <button class="btn" id="bHc"></button><button class="btn" id="bGids"></button><button class="btn" id="bOver"></button>
+</div>
+<div class="main">
+  <div class="links">
+    <div>
+      <h3 id="hSten"></h3>
+      <div class="stenen" id="stenen"></div>
+    </div>
+    <div class="rij">
+      <span id="lMod"></span><button class="btn" id="mMin" style="font-size:22px;padding:4px 16px">−</button><span class="mod" id="mod">0</span><button class="btn" id="mPlus" style="font-size:22px;padding:4px 16px">+</button>
+      <span id="lModus" style="margin-left:10px"></span>
+      <div class="seg" id="modus"><button data-m="normal" class="on"></button><button data-m="adv"></button><button data-m="dis"></button></div>
+    </div>
+    <div class="rij"><span id="lEigen"></span><input type="text" id="eigen" spellcheck="false"><button class="btn" id="bGooi" style="background:var(--accent);color:var(--on);font-weight:700"></button></div>
+    <div class="uitslag" id="uitslag"><div class="totaal leeg" id="totaal"></div><div class="detail" id="detail"></div><div class="crit" id="crit"></div></div>
+  </div>
+  <div class="hist"><div class="rij" style="justify-content:space-between"><h3 id="hHist" style="margin:0"></h3><button class="btn" id="bWis"></button></div><ol id="lijst"></ol></div>
+</div>
+<div class="voet"><span id="vNaam"></span><span class="sp"></span><button class="btn" id="aMin" style="padding:2px 10px">A−</button><button class="btn" id="aPlus" style="padding:2px 10px">A+</button><a id="taal"></a><a id="donatie">♥ Donatie</a></div>
+<div class="modal" id="m"><div class="sheet" id="mBody"></div></div>
+
+<script>
+(function(){
+'use strict';
+const cfg=window.__ddCfg||{}; const send=(cmd,d)=>{ try{ window.ipc.postMessage(JSON.stringify(Object.assign({cmd},d||{}))); }catch(_){} };
+const $=id=>document.getElementById(id);
+function lang(){ const l=(cfg.lang||'').toLowerCase(); if(l==='nl'||l==='en') return l; return ((navigator.language||'nl').toLowerCase().indexOf('nl')===0)?'nl':'en'; }
+const TX={nl:{sten:'Dobbelstenen',mod:'Modifier',modus:'Modus (alleen d20):',normal:'Normaal',adv:'Voordeel',dis:'Nadeel',eigen:'Eigen worp',ph:'bijv. 2d6+3',gooi:'Gooi',leeg:'Gooi iets om te beginnen',hist:'Geschiedenis',wis:'Wissen',krit:'★ KRITIEK!',mis:'Misser!',fout:'Dat begrijp ik niet. Probeer bijv. 2d6+3',hc:'Hoog contrast',gids:'? Snelgids',over:'Over',taal:'English',ok:'OK',
+  upd:'Er is een nieuwe versie van DraveDice: ',dl:'Downloaden',later:'Later',nooit:'Niet meer vragen'},
+ en:{sten:'Dice',mod:'Modifier',modus:'Mode (d20 only):',normal:'Normal',adv:'Advantage',dis:'Disadvantage',eigen:'Custom roll',ph:'e.g. 2d6+3',gooi:'Roll',leeg:'Roll something to start',hist:'History',wis:'Clear',krit:'★ CRITICAL!',mis:'Critical miss!',fout:'I don\'t understand that. Try e.g. 2d6+3',hc:'High contrast',gids:'? Quick guide',over:'About',taal:'Nederlands',ok:'OK',
+  upd:'There is a new version of DraveDice: ',dl:'Download',later:'Later',nooit:'Don\'t ask again'}};
+const T=k=>TX[lang()][k];
+const STENEN=[4,6,8,10,12,20,100];
+let mod=0, modus='normal', hist=[];
+try{ hist=JSON.parse(cfg.hist||'[]'); }catch(_){ hist=[]; }
+
+function rnd(n){ const a=new Uint32Array(1); crypto.getRandomValues(a); return 1+(a[0]%n); }
+function svg(n){ const p={4:'12,3 22,20 2,20',6:'4,4 20,4 20,20 4,20',8:'12,2 22,12 12,22 2,12',10:'12,2 22,10 12,22 2,10',12:'12,2 21,8 18,20 6,20 3,8',20:'12,2 21,7 21,17 12,22 3,17 3,7',100:'12,2 21,7 21,17 12,22 3,17 3,7'}[n];
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><polygon points="'+p+'"/></svg>'; }
+function bouw(){
+  document.documentElement.lang=lang();
+  $('logo').src=cfg.logo||''; $('ver').textContent='v'+(cfg.version||''); $('vNaam').textContent='DraveDice '+(cfg.version||'');
+  $('hSten').textContent=T('sten'); $('lMod').textContent=T('mod'); $('lModus').textContent=T('modus'); $('lEigen').textContent=T('eigen');
+  $('eigen').placeholder=T('ph'); $('bGooi').textContent=T('gooi'); $('hHist').textContent=T('hist'); $('bWis').textContent=T('wis');
+  $('bHc').textContent=T('hc'); $('bGids').textContent=T('gids'); $('bOver').textContent=T('over'); $('taal').textContent=T('taal');
+  document.querySelectorAll('#modus button').forEach(b=>b.textContent=T(b.dataset.m));
+  const s=$('stenen'); s.innerHTML=''; STENEN.forEach(n=>{ const b=document.createElement('button'); b.className='steen'; b.innerHTML=svg(n)+'<span>d'+n+'</span>'; b.onclick=()=>gooiSteen(n); s.appendChild(b); });
+  if($('totaal').classList.contains('leeg')) $('totaal').textContent=T('leeg');
+  toonHist(); document.body.classList.toggle('hc',!!cfg.contrast);
+}
+function teken(n){ return (n>=0?'+':'−')+Math.abs(n); }
+function toon(tot,detail,crit){
+  const t=$('totaal'); t.classList.remove('leeg','rollen'); void t.offsetWidth; t.classList.add('rollen'); t.textContent=tot;
+  $('detail').textContent=detail; const c=$('crit'); c.className='crit'+(crit==='krit'?' ok':crit==='mis'?' bad':''); c.textContent=crit?T(crit):'';
+}
+function gooiSteen(n){
+  let rolls, gekozen;
+  if(n===20 && modus!=='normal'){ const a=rnd(20),b=rnd(20); rolls=[a,b]; gekozen= modus==='adv'?Math.max(a,b):Math.min(a,b); }
+  else { gekozen=rnd(n); rolls=[gekozen]; }
+  const tot=gekozen+mod;
+  let det='d'+n+': '+(rolls.length>1? '['+rolls.join(', ')+'] → '+gekozen+' ('+T(modus)+')' : gekozen) + (mod?' '+teken(mod):'');
+  const crit = n===20 ? (gekozen===20?'krit':gekozen===1?'mis':'') : '';
+  toon(tot,det,crit);
+  voegToe('d'+n+(mod?teken(mod):'')+(rolls.length>1?' ('+T(modus)+')':'')+' = '+tot+(crit==='krit'?' ★':crit==='mis'?' ✗':''));
+}
+function gooiEigen(){
+  const s=($('eigen').value||'').toLowerCase().replace(/\s/g,'');
+  try{
+    if(!s || !/^[0-9d+\-]+$/.test(s)) throw 0;
+    const tk=s.match(/[+\-]?[^+\-]+/g); if(!tk) throw 0;
+    let tot=0; const delen=[];
+    tk.forEach(x=>{ let sg=1; if(x[0]==='+') x=x.slice(1); else if(x[0]==='-'){ sg=-1; x=x.slice(1); } if(!x) throw 0;
+      if(x.indexOf('d')>=0){ const [a,b]=x.split('d'); const cnt=a?parseInt(a,10):1, z=parseInt(b,10); if(!b||isNaN(cnt)||isNaN(z)||cnt<1||cnt>100||z<1||z>1000) throw 0;
+        const r=[]; for(let i=0;i<cnt;i++){ const v=rnd(z); r.push(v); tot+=sg*v; } delen.push((sg<0?'− ':delen.length?'+ ':'')+cnt+'d'+z+'['+r.join(', ')+']'); }
+      else { const v=parseInt(x,10); if(isNaN(v)) throw 0; tot+=sg*v; delen.push((sg<0?'− ':delen.length?'+ ':'')+v); } });
+    toon(tot,delen.join(' '),''); voegToe(s+' = '+tot);
+  }catch(_){ toon('?',T('fout'),''); }
+}
+function voegToe(r){ hist.unshift(r); hist=hist.slice(0,20); send('cfg',{key:'hist',value:JSON.stringify(hist)}); toonHist(); }
+function toonHist(){ const l=$('lijst'); l.innerHTML=''; hist.forEach(h=>{ const li=document.createElement('li'); li.textContent=h; l.appendChild(li); }); }
+function modaal(html){ $('mBody').innerHTML=html; $('m').classList.add('on'); }
+function sluit(){ $('m').classList.remove('on'); }
+$('m').addEventListener('click',e=>{ if(e.target.id==='m'||e.target.dataset.sluit!==undefined) sluit(); });
+function zoom(d,reset){ let z=reset?1:Math.round(((cfg.zoom||1)+d)*100)/100; z=Math.max(0.8,Math.min(2.2,z)); cfg.zoom=z; send('zoom',{f:z}); }
+$('mMin').onclick=()=>{ mod--; $('mod').textContent=mod; }; $('mPlus').onclick=()=>{ mod++; $('mod').textContent=mod; };
+document.querySelectorAll('#modus button').forEach(b=>b.onclick=()=>{ modus=b.dataset.m; document.querySelectorAll('#modus button').forEach(x=>x.classList.toggle('on',x===b)); });
+$('bGooi').onclick=gooiEigen; $('eigen').addEventListener('keydown',e=>{ if(e.key==='Enter') gooiEigen(); });
+$('bWis').onclick=()=>{ hist=[]; send('cfg',{key:'hist',value:'[]'}); toonHist(); };
+$('bHc').onclick=()=>{ cfg.contrast=!cfg.contrast; send('cfg',{key:'contrast',value:cfg.contrast}); document.body.classList.toggle('hc',cfg.contrast); };
+$('taal').onclick=()=>{ cfg.lang=lang()==='en'?'nl':'en'; send('cfg',{key:'lang',value:cfg.lang}); bouw(); };
+$('aMin').onclick=()=>zoom(-0.1); $('aPlus').onclick=()=>zoom(0.1);
+$('donatie').onclick=()=>send('open_url',{url:'https://paypal.me/roger076'});
+$('bGids').onclick=()=>modaal(lang()==='en'
+ ? '<h2>DraveDice – quick guide</h2><p>DraveDice rolls dice for D&amp;D and other tabletop games. Local and offline, with big numbers.</p><ul><li><b>Click a die</b> (d4 to d100) to roll it right away.</li><li>The <b>modifier</b> (− / +) is added to that roll.</li><li><b>Advantage / Disadvantage</b> works on the d20: it rolls twice and takes the highest or lowest.</li><li><b>Custom roll:</b> type e.g. <code>2d6+3</code>, <code>1d20-1</code> or <code>1d8+1d4+2</code> and press Enter.</li><li>A natural 20 on a d20 = <b>CRITICAL</b>, a natural 1 = <b>critical miss</b>.</li><li><b>History</b> keeps your last 20 rolls, also after closing.</li></ul><p>Shortcuts: keys 1–7 roll d4, d6, d8, d10, d12, d20, d100. Ctrl + / − text size.</p><div class="knoppen"><button class="btn" data-sluit>OK</button></div>'
+ : '<h2>DraveDice – snelgids</h2><p>DraveDice gooit dobbelstenen voor D&amp;D en andere tafelspellen. Lokaal en offline, met grote cijfers.</p><ul><li><b>Klik op een dobbelsteen</b> (d4 t/m d100) om er meteen een te gooien.</li><li>De <b>modifier</b> (− / +) wordt bij die worp opgeteld.</li><li><b>Voordeel / Nadeel</b> werkt op de d20: hij gooit twee keer en neemt de hoogste of de laagste.</li><li><b>Eigen worp:</b> typ bijv. <code>2d6+3</code>, <code>1d20-1</code> of <code>1d8+1d4+2</code> en druk op Enter.</li><li>Een natuurlijke 20 op een d20 = <b>KRITIEK</b>, een natuurlijke 1 = <b>misser</b>.</li><li><b>Geschiedenis</b> bewaart je laatste 20 worpen, ook na afsluiten.</li></ul><p>Sneltoetsen: toetsen 1–7 gooien d4, d6, d8, d10, d12, d20, d100. Ctrl + / − tekstgrootte.</p><div class="knoppen"><button class="btn" data-sluit>OK</button></div>');
+$('bOver').onclick=()=>modaal('<h2>DraveDice '+(cfg.version||'')+'</h2><p>'+(lang()==='en'?'Dice roller for D&amp;D and tabletop games. Now in Rust: small and fast.':'Dobbelsteen-roller voor D&amp;D en tafelspellen. Nu in Rust: klein en snel.')+'</p><p>Dravenlock – Roger &amp; Claudio<br>service@dravenlock.nl</p><div class="knoppen"><button class="btn" data-sluit>OK</button></div>');
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT') return; const c=e.ctrlKey||e.metaKey;
+  if(c&&(e.key==='='||e.key==='+')){ e.preventDefault(); zoom(0.1); } else if(c&&e.key==='-'){ e.preventDefault(); zoom(-0.1); } else if(c&&e.key==='0'){ e.preventDefault(); zoom(0,true); }
+  else if(!c && /^[1-7]$/.test(e.key)) gooiSteen(STENEN[+e.key-1]); else if(e.key==='Escape') sluit(); else if(e.key==='F1'){ e.preventDefault(); $('bGids').click(); }
+});
+window.addEventListener('wheel',e=>{ if(e.ctrlKey){ e.preventDefault(); zoom(e.deltaY<0?0.1:-0.1); } },{passive:false});
+document.addEventListener('contextmenu',e=>{ if(e.target.tagName!=='INPUT') e.preventDefault(); });
+/* updates */
+function num(v){ return (String(v).match(/\d+/g)||['0']).slice(0,4).map(Number); }
+function newer(a,b){ a=num(a); b=num(b); for(let i=0;i<Math.max(a.length,b.length);i++){ const x=a[i]||0,y=b[i]||0; if(x!==y) return x>y; } return false; }
+setTimeout(()=>{ if(cfg.update_auto===false) return; fetch('https://api.github.com/repos/mbrv4ever/DraveDice/releases/latest').then(r=>r.ok?r.json():null).then(d=>{ const tag=d&&(d.tag_name||'').replace(/^[vV]/,''); if(tag && newer(tag,cfg.version)){
+  modaal('<h2>Update</h2><p>'+T('upd')+tag+'</p><div class="knoppen"><button class="btn" id="uNooit">'+T('nooit')+'</button><button class="btn" data-sluit>'+T('later')+'</button><button class="btn" id="uDl" style="background:var(--accent);color:var(--on)">'+T('dl')+'</button></div>');
+  $('uDl').onclick=()=>{ send('open_url',{url:d.html_url||'https://github.com/mbrv4ever/DraveDice/releases/latest'}); sluit(); };
+  $('uNooit').onclick=()=>{ send('cfg',{key:'update_auto',value:false}); sluit(); }; } }).catch(()=>{}); },3000);
+bouw(); send('ready');
+})();
+</script>
+</body>
+</html>
